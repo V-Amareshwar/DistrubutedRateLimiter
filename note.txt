@@ -1,0 +1,32 @@
+# FAANG-Level System Design: Rate Limiter
+## Stage 1: Core System (Foundation) - Completed
+
+### Overview
+We successfully established a single-instance, local prototype representing the foundational layer of our API Gateway and Rate Limiter. 
+
+### Key Implementations (Node.js & Express)
+1. **API Gateway (`server.js`)**: 
+   - Created the core entry point that intercepts all HTTP requests.
+   - Responsible for applying the rate-limiting rules globally to all `/api` endpoints before passing requests downstream.
+
+2. **Routing Mechanism (`routes/gatewayRoutes.js`)**:
+   - Built a lightweight request forwarding system.
+   - Deployed mock microservices (`/api/users` and `/api/payments`) to simulate realistic backend routing in a microservice architecture.
+
+3. **Token Bucket Algorithm (`rate-limiter/tokenBucket.js`)**:
+   - Implemented an in-memory class to handle burst traffic dynamically.
+   - Tracks `capacity` (maximum burst) and mathematically issues new tokens based on `refillRate` per second.
+
+4. **Sliding Window Log Algorithm (`rate-limiter/slidingWindow.js`)**:
+   - Implemented an in-memory class to ensure perfectly distributed, smooth request volumes across a rolling timer.
+   - Prevents boundary spikes by logging timestamps and dynamically purging records older than the trailing window.
+
+5. **Express Middleware Integration (`middleware/rateLimiter.js`)**:
+   - Wrote middleware designed to identify clients (using IP addresses for now, transitioning to JWT later).
+   - Designed a simple toggle (`ACTIVE_ALGORITHM`) allowing us to route requests through either rate-limit strategy.
+   - Correctly intercepts capacity breaches, preventing backend overloads by immediately failing the request with a structured `HTTP 429 (Too Many Requests)` JSON response.
+
+### Interview Talking Points
+- **Why In-Memory for Stage 1?** We utilized Javascript `Map()` structures to prove out the mathematical validity and object-oriented structure of our selected algorithms before introducing the network overhead/complexity of external systems like Redis.
+- **Why write it as Middleware?** By decoupling the rate-limiting algorithm logic from the route logic through Express middleware, the API Gateway adheres strictly to the **Single Responsibility Principle**.
+- **What happens on overflow?** The system correctly identifies request overflow and immediately fails with `429 Too Many Requests`. Failing fast protects underlying databases and computing power from sudden Denial of Service spikes.
